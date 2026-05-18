@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}借阅管理 - 图书管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">可借阅图书</h5>
+                <small class="text-muted">演示存储过程控制的借阅操作</small>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>书名</th>
+                                <th>作者</th>
+                                <th>分类</th>
+                                <th>价格</th>
+                                <th>库存</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for book in available_books %}
+                            <tr>
+                                <td>{{ book.title }}</td>
+                                <td>{{ book.author }}</td>
+                                <td>{{ book.category_name or '未分类' }}</td>
+                                <td>￥{{ "%.2f"|format(book.price) }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ book.stock_quantity }}</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-success" onclick="borrowBook({{ book.id }})">
+                                        <i class="bi bi-person-plus"></i> 借阅
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">借阅统计</h5>
+                <small class="text-muted">基于视图的统计查询</small>
+            </div>
+            <div class="card-body">
+                {% for stat in borrow_stats[:5] %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <strong>{{ stat.title }}</strong><br>
+                        <small class="text-muted">{{ stat.author }}</small>
+                    </div>
+                    <span class="badge bg-primary">{{ stat.total_borrows }}次</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 借阅模态框 -->
+<div class="modal fade" id="borrowModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">借阅图书</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="borrowForm">
+                    <input type="hidden" name="book_id">
+                    <div class="mb-3">
+                        <label class="form-label">借阅者姓名 *</label>
+                        <input type="text" class="form-control" name="borrower_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">联系电话</label>
+                        <input type="text" class="form-control" name="borrower_phone">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">借阅天数</label>
+                        <select class="form-select" name="expected_days">
+                            <option value="7">7天</option>
+                            <option value="14">14天</option>
+                            <option value="30" selected>30天</option>
+                            <option value="60">60天</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" onclick="submitBorrow()">确认借阅</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function borrowBook(bookId) {
+    document.querySelector('[name="book_id"]').value = bookId;
+    new bootstrap.Modal(document.getElementById('borrowModal')).show();
+}
+
+function submitBorrow() {
+    const form = document.getElementById('borrowForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    
+    data.book_id = parseInt(data.book_id);
+    data.expected_days = parseInt(data.expected_days);
+    
+    axios.post('/api/borrow', data)
+        .then(response => {
+            if (response.data.success) {
+                alert('借阅成功！存储过程已自动处理库存和记录。');
+                location.reload();
+            } else {
+                alert('借阅失败：' + response.data.message);
+            }
+        })
+        .catch(error => {
+            alert('借阅失败：' + (error.response?.data?.message || error.message));
+        });
+}
+</script>
+{% endblock %} 

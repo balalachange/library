@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}借阅记录 - 图书管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-list-check"></i> 借阅记录管理</h2>
+    <div>
+        <span class="badge bg-primary me-2">总记录: {{ borrow_records|length }}</span>
+        <span class="badge bg-warning me-2">借阅中: {{ borrow_records|selectattr('status', 'equalto', 'borrowed')|list|length }}</span>
+        <span class="badge bg-success me-2">已归还: {{ borrow_records|selectattr('status', 'equalto', 'returned')|list|length }}</span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-light">
+        <h5 class="mb-0">借阅记录列表（通过视图查询）</h5>
+        <small class="text-muted">演示操作4：含有视图的查询操作 & 存储过程归还操作</small>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>记录ID</th>
+                        <th>图书信息</th>
+                        <th>借阅者</th>
+                        <th>联系电话</th>
+                        <th>借阅日期</th>
+                        <th>归还日期</th>
+                        <th>预期归还</th>
+                        <th>状态</th>
+                        <th>逾期天数</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in borrow_records %}
+                    <tr>
+                        <td>{{ record.id }}</td>
+                        <td>
+                            <strong>{{ record.book_title }}</strong><br>
+                            <small class="text-muted">作者：{{ record.book_author }}</small>
+                        </td>
+                        <td>{{ record.borrower_name }}</td>
+                        <td>{{ record.borrower_phone or '未提供' }}</td>
+                        <td>{{ record.borrow_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if record.return_date %}
+                                {{ record.return_date.strftime('%Y-%m-%d') }}
+                            {% else %}
+                                <span class="text-muted">未归还</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.expected_return_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if record.actual_status == 'borrowed' %}
+                                <span class="badge bg-warning">借阅中</span>
+                            {% elif record.actual_status == 'returned' %}
+                                <span class="badge bg-success">已归还</span>
+                            {% elif record.actual_status == 'overdue' %}
+                                <span class="badge bg-danger">逾期</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.actual_status == 'overdue' and record.overdue_days > 0 %}
+                                <span class="text-danger">{{ record.overdue_days }}天</span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.status == 'borrowed' %}
+                                <button class="btn btn-sm btn-outline-success" onclick="returnBook({{ record.id }})">
+                                    <i class="bi bi-arrow-return-left"></i> 归还
+                                </button>
+                            {% else %}
+                                <span class="text-muted">已完成</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-primary">{{ borrow_records|length }}</h5>
+                <p class="card-text">总借阅记录</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-warning">{{ borrow_records|selectattr('status', 'equalto', 'borrowed')|list|length }}</h5>
+                <p class="card-text">当前借阅中</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-success">{{ borrow_records|selectattr('status', 'equalto', 'returned')|list|length }}</h5>
+                <p class="card-text">已归还</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-danger">
+                    {{ borrow_records|selectattr('actual_status', 'equalto', 'overdue')|list|length }}
+                </h5>
+                <p class="card-text">逾期未还</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function returnBook(recordId) {
+    if (!confirm('是否确定归还这本图书？此操作将调用存储过程处理归还逻辑。')) {
+        return;
+    }
+    
+    axios.post(`/api/return/${recordId}`)
+        .then(response => {
+            if (response.data.success) {
+                alert('图书归还成功！存储过程已自动处理库存和记录更新。');
+                location.reload();
+            } else {
+                alert('归还失败：' + response.data.message);
+            }
+        })
+        .catch(error => {
+            alert('归还失败：' + (error.response?.data?.message || error.message));
+        });
+}
+</script>
+{% endblock %} 

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}统计分析 - 图书管理系统{% endblock %}
+
+{% block content %}
+<h2><i class="bi bi-graph-up"></i> 统计分析</h2>
+<p class="text-muted">演示操作4：含有视图的查询操作</p>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">借阅统计（基于视图查询）</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>图书ID</th>
+                                <th>书名</th>
+                                <th>作者</th>
+                                <th>总借阅次数</th>
+                                <th>当前借出</th>
+                                <th>已归还</th>
+                                <th>逾期</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in borrow_stats %}
+                            <tr>
+                                <td>{{ stat.book_id }}</td>
+                                <td>{{ stat.title }}</td>
+                                <td>{{ stat.author }}</td>
+                                <td><span class="badge bg-primary">{{ stat.total_borrows }}</span></td>
+                                <td><span class="badge bg-warning">{{ stat.current_borrows }}</span></td>
+                                <td><span class="badge bg-success">{{ stat.returned_borrows }}</span></td>
+                                <td><span class="badge bg-danger">{{ stat.overdue_borrows }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">最近库存变化</h5>
+            </div>
+            <div class="card-body">
+                {% for log in stock_logs %}
+                <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded">
+                    <div>
+                        <strong>{{ log.book_title }}</strong><br>
+                        <small class="text-muted">
+                            {% if log.operation_type == 'add' %}
+                                <i class="bi bi-plus-circle text-success"></i> 入库
+                            {% elif log.operation_type == 'borrow' %}
+                                <i class="bi bi-person text-warning"></i> 借出
+                            {% else %}
+                                <i class="bi bi-arrow-return-left text-info"></i> 归还
+                            {% endif %}
+                            {{ log.remark }}
+                        </small>
+                    </div>
+                    <div class="text-end">
+                        <div class="badge bg-{{ 'success' if log.quantity_change > 0 else 'danger' }}">
+                            {{ '+' if log.quantity_change > 0 else '' }}{{ log.quantity_change }}
+                        </div>
+                        <br>
+                        <small class="text-muted">{{ log.operation_time.strftime('%m-%d %H:%M') }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
